@@ -72,7 +72,7 @@ v0.9.1 prepares the Unity project from the Mixed Reality template and adds a bat
 
 v0.9.2 in progress. Added [isolated batch execution and report verification](UNITY_BUILD_PREPARATION.md). The 35 suite registrations, eight verifier tests and twelve offline checks passed. The Windows command now stages a fresh project and checks import before running the suites. Run all 35 suites in Unity and resolve any import or integration failures before closing this milestone.
 
-v0.9.3 audits security, privacy, dependencies and licenses.
+v0.9.3 in progress alongside v0.9.2. [Initial privacy and dependency review](PRIVACY_AND_DEPENDENCIES.md) added account backup templates and offline packaging checks. The resolved package graph, license evidence, merged Android resources, runtime traffic and device behavior remain unverified.
 
 v0.9.4 builds the Android ARM64/IL2CPP player and runs Quest 3 acceptance.
 

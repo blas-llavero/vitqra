@@ -56,7 +56,7 @@ English is the canonical repository language; the app automatically follows the 
 
 ## Optional account-provider preference
 
-The author has requested a voluntary ChatGPT choice inspired by BIOQRA. A persisted UI preference is now available, but the external provider is not connected and the effective local-only inference gate remains in force. Any future official plan-usage connector requires explicit consent, eligibility, privacy and security review. No paid API billing fallback is authorized. See [AI_PROVIDER_SETTINGS.md](AI_PROVIDER_SETTINGS.md).
+Account integration is optional. Read [provider boundaries](PRIVACY_AND_DEPENDENCIES.md) for catalog traffic and the experimental exception below. No paid API billing fallback is authorized.
 
 ## Authorized experimental exception
 
