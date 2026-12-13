@@ -70,7 +70,7 @@ v0.9.0 initial: 35-suite editor integration runner, ten-locale synthetic evidenc
 
 v0.9.1 prepares the Unity project from the Mixed Reality template and adds a batch import check. Actual Unity import and compilation remain pending.
 
-v0.9.2 runs the 35 Unity Editor suites and fixes issues observed during import and integration.
+v0.9.2 in progress. Added [isolated batch execution and report verification](UNITY_BUILD_PREPARATION.md). The 35 suite registrations, four verifier tests and twelve offline checks passed. Run all 35 suites in Unity and resolve any import or integration failures before closing this milestone.
 
 v0.9.3 audits security, privacy, dependencies and licenses.
 

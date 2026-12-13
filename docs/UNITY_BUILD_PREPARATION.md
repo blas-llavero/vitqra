@@ -46,6 +46,20 @@ Open `Assets/Scenes/SampleScene.unity` in the staged template and save an app sc
 
 The v0.9.2 milestone covers the 35 Unity Editor suites and fixes observed in the real project. Android ARM64/IL2CPP player build and Quest 3 acceptance are scheduled for v0.9.4. See the [integration and release gates](INTEGRATION_AND_RELEASE_GATES.md).
 
+## v0.9.2 integration verification (in progress)
+
+Use a fresh disposable copy staged from the same checkout. Complete the import check first, close Unity and work offline without credentials. Run from the repository root with Python 3.12. The first two commands only inspect registrations and test the verifier with simulated logs.
+
+```sh
+python3 verification/check_unity.py --inventory-only
+python3 verification/test_check_unity.py
+python3 verification/check_unity.py --unity "/absolute/path/to/Unity" --project "/absolute/path/VITQRA-Unity"
+```
+
+The third command checks staged source bytes and starts Unity with the explicit RunIsolatedBatch entry point. This mode refuses dirty or multiple open scenes and creates an empty in-memory scene without saving it. The original menu and RunBatch remain available. A zero exit requires the Editor marker, all 35 named passes in order, the complete success summary and readable package files. The JSON report includes package hashes, Editor version and active target. Record the source commit separately. Raw logs are temporary. For detailed diagnostics repeat with the import command above using Vitqra.VitqraIntegrationRunner.RunIsolatedBatch as the method and a new private log file. Review before sharing. No Android player is built.
+
+Source verification so far covers the 35 registrations, four verifier unit tests and twelve offline reference checks. Unity execution, compilation, player build and headset acceptance remain pending.
+
 ## Official references
 
 - [Unity Editor 6000.3.29f1](https://unity.com/releases/editor/whats-new/6000.3.29f1)

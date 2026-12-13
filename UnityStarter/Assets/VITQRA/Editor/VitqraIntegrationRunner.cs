@@ -1,5 +1,6 @@
 using System;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 namespace Vitqra
@@ -70,6 +71,26 @@ namespace Vitqra
             if(!Application.isBatchMode){Debug.LogWarning("Use the editor menu.");return;}
             if(!Ready()){EditorApplication.Exit(2);return;}
             EditorApplication.Exit(Execute()?0:1);
+        }
+        // Explicit opt-in for a disposable batch project. Never save a scene.
+        public static void RunIsolatedBatch()
+        {
+            if(!Application.isBatchMode)
+            {
+                Debug.LogWarning("Use the editor menu for interactive checks.");
+                return;
+            }
+            if(EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling ||
+                EditorApplication.isUpdating || SceneManager.sceneCount > 1 ||
+                (SceneManager.sceneCount == 1 && SceneManager.GetSceneAt(0).isDirty))
+            {
+                Debug.LogWarning("VITQRA integration requires an idle editor with no unsaved changes.");
+                EditorApplication.Exit(2);
+                return;
+            }
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Debug.Log($"VITQRA_EDITOR unity={Application.unityVersion} target={EditorUserBuildSettings.activeBuildTarget}");
+            RunBatch();
         }
         private static bool Execute()
         {
