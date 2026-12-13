@@ -7,3 +7,5 @@
 2026-12-13 — Actions runs 1 and 2 failed the system cryptography version check before running tests. Select runner Python and install a compatible binary wheel before verification.
 
 2026-12-13 — [Actions run 3](https://github.com/blas-llavero/vitqra/actions/runs/49143908205) succeeded after the dependency fix. APK verifier added. Local 28 unit tests and 12 references passed. Android SDK tools and signed APK absent, so signer and badging output were simulated in tests.
+
+2026-12-13 — [Actions run 4](https://github.com/blas-llavero/vitqra/actions/runs/49144046587) passed. Local GCC compiled the speech and llama adapters to Linux x86-64 objects against pinned sources. Replaced deprecated llama batches with explicit positions and output selection. Both compiled with warnings as errors. Added CI host linking and a model-free smoke test, pending run.

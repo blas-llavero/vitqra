@@ -76,8 +76,20 @@ VEXPORT int32_t vitqra_llm_generate(void * handle,const char * model_path,
         if(count+max_generated>static_cast<int32_t>(llama_n_ctx(ctx.get())))return -4;
         std::unique_ptr<llama_sampler,decltype(&llama_sampler_free)> sampler(llama_sampler_init_greedy(),llama_sampler_free);
         if(!sampler)return -3;
-        // Legacy single-sequence batch API is available at the pinned revision.
-        if(llama_decode(ctx.get(),llama_batch_get_one(tokens.data(),count))!=0)return -5;
+        std::unique_ptr<llama_batch_ext,decltype(&llama_batch_ext_free)> batch(
+            llama_batch_ext_init(ctx.get()),llama_batch_ext_free);
+        if(!batch)return -5;
+        auto decode = [&](const llama_token * input,int32_t length,llama_pos start) {
+            llama_batch_ext_clear(batch.get());
+            for(int32_t j=0;j<length;j++){
+                const auto index=llama_batch_ext_add_token(batch.get(),0,input[j]);
+                const llama_pos position=start+j;
+                if(index!=j||!llama_batch_ext_set_pos(batch.get(),index,&position))return false;
+            }
+            return llama_batch_ext_set_output_logits(batch.get(),length-1,true)&&
+                   llama_process(ctx.get(),LLAMA_PROCESS_TYPE_DECODE,batch.get())==0;
+        };
+        if(!decode(tokens.data(),count,0))return -5;
         std::string result;
         bool ended=false;
         for(int i=0;i<max_generated;i++){
@@ -89,7 +101,7 @@ VEXPORT int32_t vitqra_llm_generate(void * handle,const char * model_path,
             if(n<0||n>static_cast<int32_t>(sizeof(piece)))return -5;
             if(result.size()+n>=static_cast<size_t>(capacity)){*truncated=1;break;}
             result.append(piece,n);
-            if(i+1<max_generated&&llama_decode(ctx.get(),llama_batch_get_one(&token,1))!=0)return -5;
+            if(i+1<max_generated&&!decode(&token,1,count+i))return -5;
         }
         if(abort_decode(job))return -2;
         if(!ended)*truncated=1;

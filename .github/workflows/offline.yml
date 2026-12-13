@@ -23,3 +23,29 @@ jobs:
       - run: python3 -m unittest discover -s verification
       - run: python3 verification/run_offline_checks.py
       - run: python3 verification/check_unity.py --inventory-only
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch pinned headers and sources
+        run: |
+          set -eu
+          fetch_pin() {
+            git init -q "$RUNNER_TEMP/$1"
+            git -C "$RUNNER_TEMP/$1" fetch --no-tags --depth=1 "https://github.com/$2.git" "$3"
+            git -C "$RUNNER_TEMP/$1" checkout --detach "$3"
+          }
+          fetch_pin llama ggml-org/llama.cpp 9c003a97ab34a69cc49243f9b02014038205ffae
+          fetch_pin sherpa k2-fsa/sherpa-onnx 17d5f144035fb35e13b787445fd3a0100998aa5a
+      - name: Compile native adapters with warnings as errors
+        run: |
+          gcc -std=c99 -Wall -Wextra -Werror -fPIC -I"$RUNNER_TEMP/sherpa" -c NativeSpeech/vitqra_speech.c -o "$RUNNER_TEMP/speech.o"
+          g++ -std=c++17 -Wall -Wextra -Werror -fPIC -I"$RUNNER_TEMP/llama/include" -I"$RUNNER_TEMP/llama/ggml/include" -c NativeAI/vitqra_llm.cpp -o "$RUNNER_TEMP/llm.o"
+      - name: Link CPU adapter and test cancellation without a model
+        run: |
+          cmake -S NativeAI -B "$RUNNER_TEMP/build" -G Ninja -DLLAMA_SOURCE="$RUNNER_TEMP/llama" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG=-O0 -DCMAKE_C_FLAGS_DEBUG=-O0 -DFETCHCONTENT_FULLY_DISCONNECTED=ON
+          cmake --build "$RUNNER_TEMP/build" --target vitqra_llm --parallel 3
+          python3 verification/native_smoke.py "$RUNNER_TEMP/build/libvitqra_llm.so"
