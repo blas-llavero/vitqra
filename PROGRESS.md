@@ -3,3 +3,5 @@
 2026-12-13 — main advanced from 616f2bc to 6f14293 through f60be8d, preserving both branches. v0.9.3 source preparation, v0.9.2 runtime checks open. Local baseline passed 12 reference checks and 17 Python tests. All 35 registrations checked separately. No workflow existed on the original main. Release evidence 2/10 gates. No APK or stable release.
 
 2026-12-13 — Added the offline Actions workflow in 2c38e0e. No run returned at first poll. Added Gradle export backup installation. 22 Python tests passed, including five installer fixtures. Unity check stopped before import because the Editor is absent.
+
+2026-12-13 — Actions runs 1 and 2 failed the system cryptography version check before running tests. Select runner Python and install a compatible binary wheel before verification.

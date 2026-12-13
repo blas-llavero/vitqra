@@ -18,7 +18,8 @@ jobs:
       - name: Check tools
         run: |
           node --version
-          /usr/bin/python3 -c 'import cryptography; assert int(cryptography.__version__.split(".")[0]) >= 42'
-      - run: /usr/bin/python3 -m unittest discover -s verification
-      - run: /usr/bin/python3 verification/run_offline_checks.py
-      - run: /usr/bin/python3 verification/check_unity.py --inventory-only
+          python3 -m pip install --only-binary=:all: "cryptography>=42,<51"
+          python3 -c 'import cryptography; assert int(cryptography.__version__.split(".")[0]) >= 42'
+      - run: python3 -m unittest discover -s verification
+      - run: python3 verification/run_offline_checks.py
+      - run: python3 verification/check_unity.py --inventory-only
