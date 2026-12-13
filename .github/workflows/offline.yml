@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - name: Check tools
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - name: Fetch pinned headers and sources
@@ -49,3 +49,34 @@ jobs:
           cmake -S NativeAI -B "$RUNNER_TEMP/build" -G Ninja -DLLAMA_SOURCE="$RUNNER_TEMP/llama" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG=-O0 -DCMAKE_C_FLAGS_DEBUG=-O0 -DFETCHCONTENT_FULLY_DISCONNECTED=ON
           cmake --build "$RUNNER_TEMP/build" --target vitqra_llm --parallel 3
           python3 verification/native_smoke.py "$RUNNER_TEMP/build/libvitqra_llm.so"
+  browser-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify the optional browser installer without building or running upstream code
+        run: |
+          set -eu
+          source_dir="$RUNNER_TEMP/upstream"
+          project="$RUNNER_TEMP/project"
+          package="OpenWebView/Packages/com.reidpersson.openwebview"
+          pin=9b7aa413bce9e186fd9277e8bcf193ae48fcf665
+          git init -q "$source_dir"
+          git -C "$source_dir" fetch --no-tags --depth=1 https://github.com/rwpersson/OpenWebView-Unity.git "$pin"
+          git -C "$source_dir" checkout --detach "$pin"
+          mkdir -p "$project/Assets" "$project/Packages"
+          echo '{}' > "$project/Packages/manifest.json"
+          echo "/$package/ignored-test.tmp" >> "$source_dir/.git/info/exclude"
+          touch "$source_dir/$package/ignored-test.tmp"
+          python3 tools/install_restricted_webview.py "$source_dir" "$project"
+          target="$project/Packages/com.reidpersson.openwebview"
+          test ! -e "$target/ignored-test.tmp"
+          cmp "$source_dir/LICENSE" "$target/LICENSE.md"
+          grep -Fx "$pin" "$target/VITQRA_RESTRICTED_SOURCE.txt"
+          grep -F 'VitqraRestrictedBuild = true' "$target/Runtime/OpenWebView.cs"
+          if python3 tools/install_restricted_webview.py "$source_dir" "$project" 2>"$RUNNER_TEMP/retry.log"; then
+            exit 1
+          fi
+          grep -F 'Existing package' "$RUNNER_TEMP/retry.log"

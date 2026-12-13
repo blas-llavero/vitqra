@@ -37,3 +37,5 @@ python3 verification/native_smoke.py /absolute/path/to/libvitqra_llm.so
 ```
 
 The speech object still requires a matching shared library. Host tests do not exercise inference, transcription, Android loading or headset resource limits. The workflow uses network access to prepare dependencies only. No account, external model or provider request is needed.
+
+The browser-source job fetches the exact upstream revision and checks installation, ignored-file exclusion, license preservation, patch marker and overwrite refusal in a temporary project. It does not execute the browser or compile the Android module.
