@@ -27,3 +27,13 @@ python3 verification/check_apk.py PATH_TO_SIGNED_APK --apksigner PATH_TO_APKSIGN
 ```
 
 This checks signer identity, application ID, debug/split indicators, archive integrity and ARM64 library headers including Unity and IL2CPP. The report includes the artifact hash. The unit tests mock SDK output and use invented headers. Neither check verifies passthrough, permissions, native runtime behavior or distribution readiness.
+
+## Native host checks
+
+The Actions native job fetches the two pinned source revisions, compiles both adapters with warnings as errors, and links a CPU-only Linux debug library. The model-free test checks ABI version, null job rejection, allocation, cancellation and output clearing. A local equivalent after building with the CMake project under NativeAI is
+
+```sh
+python3 verification/native_smoke.py /absolute/path/to/libvitqra_llm.so
+```
+
+The speech object still requires a matching shared library. Host tests do not exercise inference, transcription, Android loading or headset resource limits. The workflow uses network access to prepare dependencies only. No account, external model or provider request is needed.

@@ -5,3 +5,4 @@
 - Native speech, llama.cpp, models and optional OpenWebView need provenance, license and build review. The dependency inventory alone cannot grant approval.
 - The procedural avatar, simulated meetings, diary, validation and recognition are prototypes. Real clinical intake, certification and live transmission remain disabled. Translation quality, font coverage and XR interactions need review.
 - No verified signed APK, upgrade evidence or release approval. See [release gates](docs/INTEGRATION_AND_RELEASE_GATES.md).
+- Optional OpenWebView pins SDK 36 and Build Tools 36.0.0. Verify compatibility separately from the SDK 35 reader baseline. Keep the optional symbol disabled until then.

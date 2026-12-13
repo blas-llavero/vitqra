@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Restricted OpenWebView installation to pinned Git blobs and recorded three source license hashes plus Unity header exceptions.
 - Migrated the local AI adapter to the pinned batch API and added native host checks.
 - Added Quest APK layout, signer and identity checks with synthetic regression tests.
 - Added offline CI and a validated Gradle export backup policy installer.
