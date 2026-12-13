@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Added offline CI and a validated Gradle export backup policy installer.
 - Integrated the v0.9.3 preparation history on main and added persistent release tracking.
 
 ## Earlier milestones

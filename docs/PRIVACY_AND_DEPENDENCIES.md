@@ -46,3 +46,13 @@ The read-only command lists direct and transitive lock entries, dependency links
 | Optional llama.cpp and sherpa-onnx | Record exact source revisions, build inputs, binary hashes and notices. Review model and voice licenses separately. |
 
 No resolved Unity package lock or merged Android output was available for this review. Nine offline audit tests use temporary fixtures and repository XML, including a check against the actual Java preference name. See [third-party notices](../THIRD_PARTY_NOTICES.md) and [release gates](INTEGRATION_AND_RELEASE_GATES.md).
+
+## Install in a disposable Gradle export
+
+After exporting the Unity Android project and before running Gradle, run this from the repository root on every fresh export.
+
+```sh
+python3 verification/install_backup.py "/path/to/gradle-export"
+```
+
+The installer targets launcher/src/main, adds missing references and XML, and checks all supplied variants. It preserves compatible policies, refuses conflicting references or custom agents, and rolls back newly created files on validation failure. Review conflicts manually and preserve existing exclusions. Repeat the merged manifest check above after Gradle processes resources. A direct Unity APK build bypasses this step.
