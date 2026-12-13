@@ -5,3 +5,5 @@
 2026-12-13 — Added the offline Actions workflow in 2c38e0e. No run returned at first poll. Added Gradle export backup installation. 22 Python tests passed, including five installer fixtures. Unity check stopped before import because the Editor is absent.
 
 2026-12-13 — Actions runs 1 and 2 failed the system cryptography version check before running tests. Select runner Python and install a compatible binary wheel before verification.
+
+2026-12-13 — [Actions run 3](https://github.com/blas-llavero/vitqra/actions/runs/49143908205) succeeded after the dependency fix. APK verifier added. Local 28 unit tests and 12 references passed. Android SDK tools and signed APK absent, so signer and badging output were simulated in tests.
