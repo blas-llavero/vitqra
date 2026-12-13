@@ -1,0 +1,24 @@
+name: VITQRA offline checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check tools
+        run: |
+          node --version
+          /usr/bin/python3 -c 'import cryptography; assert int(cryptography.__version__.split(".")[0]) >= 42'
+      - run: /usr/bin/python3 -m unittest discover -s verification
+      - run: /usr/bin/python3 verification/run_offline_checks.py
+      - run: /usr/bin/python3 verification/check_unity.py --inventory-only
