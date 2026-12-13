@@ -62,5 +62,76 @@ class VerificationTests(unittest.TestCase):
                 process.assert_called_once()
 
 
+
+    def test_extra_source_and_metadata(self):
+        with TemporaryDirectory() as temp:
+            project = Path(temp)
+            directory = project / "Assets/VITQRA"
+            directory.mkdir(parents=True)
+            (directory / "Current.cs").write_text("current")
+            digest = check.source_digest(directory)
+            (directory / "Current.cs.meta").write_text("generated")
+            check.verify_sources(project, digest)
+            (directory / "Obsolete.cs").write_text("obsolete")
+            with self.assertRaises(ValueError):
+                check.verify_sources(project, digest)
+
+    def test_archive_to_report(self):
+        import io
+        import tarfile
+        import hashlib
+        with TemporaryDirectory() as temp:
+            base = Path(temp)
+            archive = base / "template.tgz"
+            project = base / "new project"
+            with tarfile.open(archive, "w:gz") as tgz:
+                for path, data in [("Assets/example.txt", b"sample"),
+                                   ("ProjectSettings/ProjectSettings.asset", b"settings"),
+                                   ("Packages/manifest.json", b'{"dependencies":{}}')]:
+                    info = tarfile.TarInfo("package/ProjectData~/" + path)
+                    info.size = len(data)
+                    tgz.addfile(info, io.BytesIO(data))
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                check.fresh_project(base / "Unity", project, archive, self.names)
+            self.assertFalse(project.exists())
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+
+            def simulate(editor, app, method):
+                if method == "Vitqra.Editor.VitqraBuildPreparation.VerifyBatch":
+                    self.assertTrue((app / check.RUNNER).is_file())
+                    (app / "Packages/packages-lock.json").write_text("{}")
+                    return self.header.replace("VITQRA_EDITOR", "VITQRA_IMPORT_OK"), 0
+                self.assertEqual(method, "Vitqra.VitqraIntegrationRunner.RunIsolatedBatch")
+                return "\n".join(self.lines), 0
+
+            with patch.object(check.staging, "TEMPLATE_SHA256", digest), \
+                    patch.object(check, "invoke", side_effect=simulate) as invoke:
+                report = check.fresh_project(base / "Unity", project, archive, self.names)
+                self.assertTrue(report["import_verified"])
+                self.assertEqual(report["template_sha256"], digest)
+                self.assertEqual(report["passed"], self.names)
+                with self.assertRaises(FileExistsError):
+                    check.fresh_project(base / "Unity", project, archive, self.names)
+                self.assertEqual(invoke.call_count, 2)
+
+    @patch.object(check.staging, "create_project")
+    def test_import_failure_stops_run(self, stage):
+        marker = self.header.replace("VITQRA_EDITOR", "VITQRA_IMPORT_OK")
+        for log, code in [(marker, 1), ("", 0), (marker + "\n" + marker, 0),
+                          (marker.replace("6000.3.29f1", "6000.0.1f1"), 0)]:
+            with patch.object(check, "invoke", return_value=(log, code)) as invoke:
+                with self.assertRaisesRegex(ValueError, "Import failed"):
+                    check.fresh_project(Path("Unity"), Path("project"), Path("archive"), self.names)
+                invoke.assert_called_once()
+
+    @patch.object(check.staging, "create_project")
+    def test_inconsistent_target(self, stage):
+        with patch.object(check, "invoke", return_value=(
+                self.header.replace("VITQRA_EDITOR", "VITQRA_IMPORT_OK"), 0)), \
+                patch.object(check, "run", return_value=dict(unity="6000.3.29f1", target="Other")):
+            with self.assertRaisesRegex(ValueError, "target changed"):
+                check.fresh_project(Path("Unity"), Path("project"), Path("archive"), self.names)
+
+
 if __name__ == "__main__":
     unittest.main()
