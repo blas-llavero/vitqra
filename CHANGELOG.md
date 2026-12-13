@@ -1,0 +1,10 @@
+# Changelog
+
+## Unreleased
+- Integrated the v0.9.3 preparation history on main and added persistent release tracking.
+
+## Earlier milestones
+- v0.9.3 preparation added provider review, package inventory and backup templates.
+- v0.9.1–2 added staging, import checks and Editor report validation.
+- v0.9.0 added the integration runner and evidence-chain fixture.
+- See [feature history](docs/ROADMAP.md) for previous synthetic and XR work.

@@ -20,9 +20,11 @@ VITQRA is open source: everyone may use, study, modify and redistribute its own 
 
 No APK or public release is available at this milestone. Clone this repository or download its source ZIP. To run the preview, follow Build from source at the end of this README. Do not install an APK from an unverified source.
 
-### Development integration status (v0.9.1 preparation)
+### Integration status (v0.9.3 in progress)
 
-The development branch includes synthetic research, review, privacy, avatar, telepresence and geometry-recognition demonstrations. The [Unity build preparation guide](docs/UNITY_BUILD_PREPARATION.md) covers project staging and the first Unity compile check. The standalone reference checks run with `python3 verification/run_offline_checks.py`. Unity import and the 35 editor suites are pending. Real clinical intake, certification, live telepresence and real-object recognition remain disabled. See [integration and release gates](docs/INTEGRATION_AND_RELEASE_GATES.md).
+See the [current roadmap](ROADMAP.md), [test instructions](TESTING.md) and [next steps](NEXT_STEPS.md).
+
+The main branch includes synthetic research, review, privacy, avatar, telepresence and geometry-recognition demonstrations. The [Unity build preparation guide](docs/UNITY_BUILD_PREPARATION.md) covers project staging and the first Unity compile check. The standalone reference checks run with `python3 verification/run_offline_checks.py`. Unity import and the 35 editor suites are pending. Real clinical intake, certification, live telepresence and real-object recognition remain disabled. See [integration and release gates](docs/INTEGRATION_AND_RELEASE_GATES.md).
 
 
 ## How to use
@@ -30,7 +32,7 @@ The development branch includes synthetic research, review, privacy, avatar, tel
 1. Open the generated preview scene and press Play in Unity.
 2. Review automatic research and translation settings (enabled by default).
 3. The interface automatically uses the supported device language; otherwise it uses English. Restart the app after changing the device language.
-4. In XR, Local AI is the default and requires a configured, reviewed engine and model. The development branch also includes optional adapters for a [user-controlled Ollama server](docs/OLLAMA.md) and [ChatGPT educational drafts](docs/CHATGPT_RESEARCH.md) with explicit session consent. Unity and live provider verification are pending.
+4. In XR, Local AI is the default and requires a configured, reviewed engine and model. The main branch also includes optional adapters for a [user-controlled Ollama server](docs/OLLAMA.md) and [ChatGPT educational drafts](docs/CHATGPT_RESEARCH.md) with explicit session consent. Unity and live provider verification are pending.
 5. In XR, select a scientific area or enter keywords to filter the automatically populated numbered directory. An optional authorized self-hosted SearXNG instance can discover web candidates automatically. Choose Manual or Automatic research mode. Select a result to open the integrated browser when enabled, or its text reader fallback. Use the external browser action to open the original page. General scientific execution remains gated. The desktop preview runs offline.
 6. Save or retrieve a sample note. Use only non-sensitive notes: local preview storage is not encrypted.
 7. Stop Play mode when finished. Save settings explicitly; sample notes persist locally.

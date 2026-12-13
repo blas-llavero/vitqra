@@ -18,3 +18,6 @@ UserSettings/
 *.key
 media/
 private-data/
+
+__pycache__/
+*.pyc
