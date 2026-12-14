@@ -85,6 +85,12 @@ def invoke(unity, project, method):
 
 
 def run(unity, project, names):
+    version = project / "ProjectSettings/ProjectVersion.txt"
+    lines = version.read_text(encoding="utf-8-sig").splitlines()
+    declared = [line.partition(":")[2].strip() for line in lines if line.startswith("m_EditorVersion:")]
+    if declared != [staging.EDITOR_VERSION]:
+        raise ValueError(f"Expected Unity {staging.EDITOR_VERSION} in {version}, got {declared}. "
+                         "Stage a fresh disposable project before verification.")
     digest = source_digest(ROOT / "UnityStarter/Assets/VITQRA")
     verify_sources(project, digest)
     log, code = invoke(unity, project, "Vitqra.VitqraIntegrationRunner.RunIsolatedBatch")

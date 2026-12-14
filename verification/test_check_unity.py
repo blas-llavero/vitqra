@@ -61,6 +61,8 @@ class VerificationTests(unittest.TestCase):
             for path in (source, staged):
                 path.parent.mkdir(parents=True)
                 path.write_bytes(b"fixture")
+            version = app / "ProjectSettings/ProjectVersion.txt"
+            version.parent.mkdir()
             (app / "Packages").mkdir()
             for file in ("manifest.json", "packages-lock.json"):
                 (app / "Packages" / file).write_bytes(b"{}")
@@ -73,6 +75,13 @@ class VerificationTests(unittest.TestCase):
 
             process.side_effect = simulate
             with patch.object(check, "ROOT", root):
+                pinned = f"m_EditorVersion: {check.staging.EDITOR_VERSION}\r\n"
+                for declaration in ("", "m_EditorVersion: 6000.3.30f1", pinned * 2):
+                    version.write_bytes(declaration.encode("utf-8-sig"))
+                    with self.assertRaisesRegex(ValueError, "ProjectVersion.txt"):
+                        check.run(root / "Unity", app, self.names)
+                    process.assert_not_called()
+                version.write_bytes(pinned.encode("utf-8-sig"))
                 report = check.run(root / "Unity", app, self.names)
                 self.assertEqual(len(report["packages-lock.json_sha256"]), 64)
                 staged.write_bytes(b"stale")
