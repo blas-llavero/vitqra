@@ -40,8 +40,13 @@ def validate(log, code, names):
     header = re.fullmatch(r"VITQRA_EDITOR unity=(\S+) target=(\S+)", records[0]) if records else None
     summary = (f"VITQRA integration summary: total={len(names)} passed={len(names)} "
                "failed=0 not_run=0 scope=editor_fixtures_only; clinical_release=blocked")
-    if not header or records[1:] != [f"VITQRA integration PASS {n}" for n in names] + [summary]:
-        raise ValueError("Incomplete, failed, duplicate or unexpected Editor results")
+    if not header:
+        raise ValueError("Missing or malformed VITQRA_EDITOR header")
+    for index, name in enumerate(names, 1):
+        if index >= len(records) or records[index] != f"VITQRA integration PASS {name}":
+            raise ValueError(f"Expected PASS for suite {index}/{len(names)}: {name}")
+    if records[len(names) + 1:] != [summary]:
+        raise ValueError("Expected exactly one successful Editor summary after all suites")
     if header[1] != staging.EDITOR_VERSION:
         raise ValueError(f"Expected Unity {staging.EDITOR_VERSION}, got {header[1]}")
     return dict(unity=header[1], target=header[2], passed=names, scope="editor_fixtures_only",

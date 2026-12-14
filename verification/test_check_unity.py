@@ -35,6 +35,17 @@ class VerificationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Expected Unity"):
                     check.validate(log, 0, self.names)
 
+    def test_first_mismatch_diagnostic(self):
+        for lines, expected in (
+            ([], "header"),
+            (self.lines[:2], f"suite 2/35: {self.names[1]}"),
+            (self.lines[:2] + self.lines[1:], f"suite 2/35: {self.names[1]}"),
+            (self.lines[:-1], "summary"),
+            (self.lines + [self.lines[-1]], "summary"),
+        ):
+            with self.subTest(expected=expected), self.assertRaisesRegex(ValueError, expected):
+                check.validate("\n".join(lines), 0, self.names)
+
     def test_bad_exit(self):
         for code in (1, 2, -1):
             with self.assertRaises(ValueError):
