@@ -37,6 +37,8 @@ def android(manifest, res):
         if res / "xml" / (name + ".xml") not in paths:
             raise ValueError("Missing default resource for " + attr)
         for path in paths:
+            if path.parent.is_symlink() or path.is_symlink():
+                raise ValueError("Unexpected backup resource link")
             rules = xml(path)
             if rules.tag != tag:
                 raise ValueError("Unexpected root for " + attr)

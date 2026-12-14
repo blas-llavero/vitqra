@@ -4,7 +4,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 import audit_project as audit
-from install_backup import install
+from install_backup import TEMPLATES, install
 
 
 class ExportTests(unittest.TestCase):
@@ -63,3 +63,21 @@ class ExportTests(unittest.TestCase):
         with self.assertRaises(ET.ParseError):
             install(self.root)
         self.assertFalse(list(self.res.rglob("*.xml")))
+
+    def test_linked_variant_directory(self):
+        variant = self.res / "xml-v31"
+        self.res.mkdir()
+        variant.symlink_to(TEMPLATES, target_is_directory=True)
+        self.check_link_rejected()
+
+    def test_linked_variant_file(self):
+        variant = self.res / "xml-v31/vitqra_extraction.xml"
+        variant.parent.mkdir(parents=True)
+        variant.symlink_to(TEMPLATES / variant.name)
+        self.check_link_rejected()
+
+    def check_link_rejected(self):
+        with self.assertRaisesRegex(ValueError, "link"):
+            install(self.root)
+        self.assertEqual(self.file.read_bytes(), self.source.encode())
+        self.assertFalse(list((self.res / "xml").glob("*.xml")))
