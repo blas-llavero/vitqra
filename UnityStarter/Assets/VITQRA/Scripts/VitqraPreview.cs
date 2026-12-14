@@ -43,10 +43,15 @@ namespace Vitqra
             if (searched) GUILayout.Label(l[9]);
             GUILayout.Space(12);
             GUILayout.Label(l[10]);
+            GUI.SetNextControlName(NoteKey);
             note = GUILayout.TextArea(note, NoteLimit, GUILayout.MinHeight(70));
             string status = note == savedNote ? "" : l[22] + " · ";
             GUILayout.Label(status + note.Length + " / " + NoteLimit);
-            if (GUILayout.Button(l[11])) { PlayerPrefs.SetString(NoteKey,note); PlayerPrefs.Save(); savedNote = note; }
+            var key = Event.current;
+            bool saveShortcut = GUI.GetNameOfFocusedControl() == NoteKey && key.type == EventType.KeyDown &&
+                key.keyCode == KeyCode.S && (key.control || key.command) && !key.alt && !key.shift;
+            if (saveShortcut) key.Use();
+            if (GUILayout.Button(l[11] + " (Ctrl+S / ⌘S)") || saveShortcut) { PlayerPrefs.SetString(NoteKey,note); PlayerPrefs.Save(); savedNote = note; }
             if (GUILayout.Button(l[12])) note = savedNote = PlayerPrefs.GetString(NoteKey, "");
             if (GUILayout.Button(l[13])) { note = savedNote = ""; PlayerPrefs.DeleteKey(NoteKey); PlayerPrefs.Save(); }
             GUILayout.EndScrollView();
