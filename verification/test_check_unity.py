@@ -27,6 +27,14 @@ class VerificationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check.validate("\n".join(lines), 0, self.names)
 
+    def test_unpinned_editor_on_existing_project(self):
+        # The --project path does not run the template import check.
+        for version in ("6000.3.28f1", "6000.3.30f1", "6000.3.29f1-custom"):
+            with self.subTest(version=version):
+                log = "\n".join(self.lines).replace(check.staging.EDITOR_VERSION, version)
+                with self.assertRaisesRegex(ValueError, "Expected Unity"):
+                    check.validate(log, 0, self.names)
+
     def test_bad_exit(self):
         for code in (1, 2, -1):
             with self.assertRaises(ValueError):
