@@ -42,6 +42,8 @@ def validate(log, code, names):
                "failed=0 not_run=0 scope=editor_fixtures_only; clinical_release=blocked")
     if not header or records[1:] != [f"VITQRA integration PASS {n}" for n in names] + [summary]:
         raise ValueError("Incomplete, failed, duplicate or unexpected Editor results")
+    if header[1] != staging.EDITOR_VERSION:
+        raise ValueError(f"Expected Unity {staging.EDITOR_VERSION}, got {header[1]}")
     return dict(unity=header[1], target=header[2], passed=names, scope="editor_fixtures_only",
                 clinical_release=False)
 

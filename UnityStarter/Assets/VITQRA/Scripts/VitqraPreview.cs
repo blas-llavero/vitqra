@@ -8,10 +8,12 @@ namespace Vitqra
         private VitqraSettings settings;
         private string query = "", note = "";
         private bool searched;
+        private string savedNote;
+        private const int NoteLimit = 10000;
         private Vector2 scroll;
         private const string NoteKey = "vitqra.preview.note";
 
-        private void Awake() { settings = VitqraSettings.Load(); note = PlayerPrefs.GetString(NoteKey, ""); }
+        private void Awake() { settings = VitqraSettings.Load(); note = savedNote = PlayerPrefs.GetString(NoteKey, ""); }
         private void OnGUI()
         {
             if (settings == null) return;
@@ -41,10 +43,12 @@ namespace Vitqra
             if (searched) GUILayout.Label(l[9]);
             GUILayout.Space(12);
             GUILayout.Label(l[10]);
-            note = GUILayout.TextArea(note, 10000, GUILayout.MinHeight(70));
-            if (GUILayout.Button(l[11])) { PlayerPrefs.SetString(NoteKey,note); PlayerPrefs.Save(); }
-            if (GUILayout.Button(l[12])) note = PlayerPrefs.GetString(NoteKey, "");
-            if (GUILayout.Button(l[13])) { note = ""; PlayerPrefs.DeleteKey(NoteKey); PlayerPrefs.Save(); }
+            note = GUILayout.TextArea(note, NoteLimit, GUILayout.MinHeight(70));
+            string status = note == savedNote ? "" : l[22] + " · ";
+            GUILayout.Label(status + note.Length + " / " + NoteLimit);
+            if (GUILayout.Button(l[11])) { PlayerPrefs.SetString(NoteKey,note); PlayerPrefs.Save(); savedNote = note; }
+            if (GUILayout.Button(l[12])) note = savedNote = PlayerPrefs.GetString(NoteKey, "");
+            if (GUILayout.Button(l[13])) { note = savedNote = ""; PlayerPrefs.DeleteKey(NoteKey); PlayerPrefs.Save(); }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
