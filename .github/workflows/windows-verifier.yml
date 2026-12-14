@@ -1,0 +1,19 @@
+name: VITQRA Windows verifier fixtures
+on:
+  push:
+    branches: ['dot/vitqra-windows-verifier-ci']
+permissions:
+  contents: read
+jobs:
+  verifier:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Run synthetic verifier tests without Unity
+        run: python verification/test_check_unity.py -v
