@@ -9,7 +9,7 @@ namespace Vitqra
         private string query = "", note = "";
         private bool searched;
         private string savedNote;
-        private bool confirmReload;
+        private bool confirmReload, confirmDelete;
         private const int NoteLimit = 10000;
         private Vector2 scroll;
         private const string NoteKey = "vitqra.preview.note";
@@ -46,18 +46,24 @@ namespace Vitqra
             GUILayout.Label(l[10]);
             GUI.SetNextControlName(NoteKey);
             string editedNote = GUILayout.TextArea(note, NoteLimit, GUILayout.MinHeight(70));
-            if (editedNote != note) confirmReload = false;
+            if (editedNote != note) confirmReload = confirmDelete = false;
             note = editedNote;
             string status = note == savedNote ? "" : l[22] + " · ";
             GUILayout.Label(status + note.Length + " / " + NoteLimit);
             var key = Event.current;
+            if (confirmDelete && key.type == EventType.KeyDown && key.keyCode == KeyCode.Escape)
+            {
+                confirmDelete = false;
+                key.Use();
+            }
             bool saveShortcut = GUI.GetNameOfFocusedControl() == NoteKey && key.type == EventType.KeyDown &&
                 key.keyCode == KeyCode.S && (key.control || key.command) && !key.alt && !key.shift;
             if (saveShortcut) key.Use();
-            if (GUILayout.Button(l[11] + " (Ctrl+S / ⌘S)") || saveShortcut) { PlayerPrefs.SetString(NoteKey,note); PlayerPrefs.Save(); savedNote = note; confirmReload = false; }
+            if (GUILayout.Button(l[11] + " (Ctrl+S / ⌘S)") || saveShortcut) { PlayerPrefs.SetString(NoteKey,note); PlayerPrefs.Save(); savedNote = note; confirmReload = confirmDelete = false; }
             // Keep the button count stable across IMGUI layout and repaint events.
             if (GUILayout.Button(confirmReload ? l[22] + " → " + l[12] + "?" : l[12]))
             {
+                confirmDelete = false;
                 if (note != savedNote && !confirmReload) confirmReload = true;
                 else
                 {
@@ -65,7 +71,18 @@ namespace Vitqra
                     confirmReload = false;
                 }
             }
-            if (GUILayout.Button(l[13])) { note = savedNote = ""; confirmReload = false; PlayerPrefs.DeleteKey(NoteKey); PlayerPrefs.Save(); }
+            if (GUILayout.Button(confirmDelete ? l[13] + "?" : l[13]))
+            {
+                confirmReload = false;
+                if (!confirmDelete) confirmDelete = true;
+                else
+                {
+                    note = savedNote = "";
+                    confirmDelete = false;
+                    PlayerPrefs.DeleteKey(NoteKey);
+                    PlayerPrefs.Save();
+                }
+            }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
