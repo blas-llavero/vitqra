@@ -9,6 +9,7 @@ namespace Vitqra
         private string query = "", note = "";
         private bool searched;
         private string savedNote;
+        private bool confirmReload;
         private const int NoteLimit = 10000;
         private Vector2 scroll;
         private const string NoteKey = "vitqra.preview.note";
@@ -44,16 +45,27 @@ namespace Vitqra
             GUILayout.Space(12);
             GUILayout.Label(l[10]);
             GUI.SetNextControlName(NoteKey);
-            note = GUILayout.TextArea(note, NoteLimit, GUILayout.MinHeight(70));
+            string editedNote = GUILayout.TextArea(note, NoteLimit, GUILayout.MinHeight(70));
+            if (editedNote != note) confirmReload = false;
+            note = editedNote;
             string status = note == savedNote ? "" : l[22] + " · ";
             GUILayout.Label(status + note.Length + " / " + NoteLimit);
             var key = Event.current;
             bool saveShortcut = GUI.GetNameOfFocusedControl() == NoteKey && key.type == EventType.KeyDown &&
                 key.keyCode == KeyCode.S && (key.control || key.command) && !key.alt && !key.shift;
             if (saveShortcut) key.Use();
-            if (GUILayout.Button(l[11] + " (Ctrl+S / ⌘S)") || saveShortcut) { PlayerPrefs.SetString(NoteKey,note); PlayerPrefs.Save(); savedNote = note; }
-            if (GUILayout.Button(l[12])) note = savedNote = PlayerPrefs.GetString(NoteKey, "");
-            if (GUILayout.Button(l[13])) { note = savedNote = ""; PlayerPrefs.DeleteKey(NoteKey); PlayerPrefs.Save(); }
+            if (GUILayout.Button(l[11] + " (Ctrl+S / ⌘S)") || saveShortcut) { PlayerPrefs.SetString(NoteKey,note); PlayerPrefs.Save(); savedNote = note; confirmReload = false; }
+            // Keep the button count stable across IMGUI layout and repaint events.
+            if (GUILayout.Button(confirmReload ? l[22] + " → " + l[12] + "?" : l[12]))
+            {
+                if (note != savedNote && !confirmReload) confirmReload = true;
+                else
+                {
+                    note = savedNote = PlayerPrefs.GetString(NoteKey, "");
+                    confirmReload = false;
+                }
+            }
+            if (GUILayout.Button(l[13])) { note = savedNote = ""; confirmReload = false; PlayerPrefs.DeleteKey(NoteKey); PlayerPrefs.Save(); }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
