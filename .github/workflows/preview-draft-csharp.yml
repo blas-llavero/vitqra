@@ -1,0 +1,82 @@
+name: Offline preview note C# regression
+on:
+  push:
+    branches: [dot/vitqra-draft-csharp-c28e79b]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile the candidate's actual note block and drive fictional events
+        shell: pwsh
+        run: |
+          $src = Get-Content UnityStarter/Assets/VITQRA/Scripts/VitqraPreview.cs
+          $fields = $src[8,10,11,12,14] -join "`n"
+          $block = $src[46..67] -join "`n"
+          if (!$block.Contains('if (saveShortcut) key.Use();') -or !$block.Contains('PlayerPrefs.DeleteKey')) { throw 'Review source boundaries' }
+          Add-Type -TypeDefinition @"
+          using System;
+          public class NoteCheck {
+          $fields
+          enum EventType { KeyDown, Used }
+          enum KeyCode { S }
+          class Event {
+              public static Event current;
+              public EventType type = EventType.KeyDown;
+              public KeyCode keyCode = KeyCode.S;
+              public bool control, command, alt=false, shift=false;
+              public void Use() { type=EventType.Used; }
+          }
+          static class GUI {
+              public static string focus;
+              public static void SetNextControlName(string name) { if(name!=NoteKey) throw new Exception(); }
+              public static string GetNameOfFocusedControl() => focus;
+          }
+          static class GUILayout {
+              public static string TextArea(string v,int limit,int h) => edit ?? v;
+              public static int MinHeight(int h) => h;
+              public static void Label(string v) {}
+              public static bool Button(string v) => ++index == click;
+          }
+          static class PlayerPrefs {
+              public static string stored="original";
+              public static int saves=0;
+              public static void SetString(string k,string v) { if(k!=NoteKey) throw new Exception(); stored=v; }
+              public static string GetString(string k,string d) { if(k!="vitqra.preview.note") throw new Exception(); reads++; return stored; }
+              public static void Save() { saves++; }
+              public static void DeleteKey(string k) { throw new Exception(); }
+          }
+          static int index, click, reads; static string edit;
+          void Draw() {
+              var l = new string[23];
+          $block
+          }
+          void Step(int button,string text,string expected,bool pending,int n,int w) {
+              index=0; click=button; edit=text; Draw();
+              if (index!=3 || note!=expected || confirmReload!=pending || reads!=n || PlayerPrefs.saves!=w ||
+                  savedNote!=PlayerPrefs.stored) throw new Exception("reload regression");
+          }
+          public static string Run() {
+              var p=new NoteCheck {note="draft A", savedNote="original"};
+              GUI.focus=""; Event.current=new Event();
+              p.Step(2,null,"draft A",true,0,0);
+              p.Step(0,null,"draft A",true,0,0);
+              p.Step(0,"draft B","draft B",false,0,0);
+              p.Step(2,null,"draft B",true,0,0);
+              p.Step(2,null,"original",false,1,0);
+              p.Step(0,"draft C","draft C",false,1,0);
+              p.Step(2,null,"draft C",true,1,0);
+              p.Step(1,null,"draft C",false,1,1);
+              p.Step(0,"draft D","draft D",false,1,1);
+              p.Step(2,null,"draft D",true,1,1);
+              p.Step(2,null,"draft C",false,2,1);
+              return "DRAFT_OK: 11 transitions, 2 confirmed reloads and 1 save";
+          }
+          }
+          "@ -IgnoreWarnings
+          [NoteCheck]::Run()
