@@ -1,0 +1,42 @@
+name: Windows manifest preflight proof
+on:
+  push:
+    branches: [dot/vitqra-check-manifest-proof]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - shell: pwsh
+        run: |
+          @'
+          import json, pathlib, subprocess, sys, tempfile
+          script = pathlib.Path("tools/prepare_unity_project.py").resolve()
+          cases = [
+              ({"com.example.scoped": "1.2.3", "com.example.local": "file:../local", "com.example.git": "https://example.invalid/x.git#v1"}, True),
+              ({" ": "1.0"}, False), ({"com.example": 12}, False),
+              ({"com.example": None}, False), ({"com.example": " "}, False),
+          ]
+          for deps, valid in cases:
+              for check in [True, False]:
+                  with tempfile.TemporaryDirectory() as tmp:
+                      p = pathlib.Path(tmp) / "Unity fixture"
+                      for name in ["Assets", "Packages", "ProjectSettings"]:
+                          (p / name).mkdir(parents=True)
+                      (p / "Packages/manifest.json").write_text(json.dumps({"dependencies": deps}), encoding="utf-8")
+                      (p / "ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.3.29f1\n", encoding="utf-8")
+                      def snapshot():
+                          return {str(x.relative_to(p)): (x.read_bytes() if x.is_file() else None) for x in p.rglob("*")}
+                      before = snapshot()
+                      result = subprocess.run([sys.executable, str(script), str(p)] + (["--check-only"] if check else []), capture_output=True, text=True)
+                      assert (result.returncode == 0) == valid, result.stderr
+                      if check or not valid:
+                          assert snapshot() == before
+                      else:
+                          assert (p / "Assets/VITQRA").is_dir()
+                      if not valid:
+                          assert "non-empty package names" in result.stderr, result.stderr
+          print("10 manifest CLI cases passed")
+          '@ | python -
