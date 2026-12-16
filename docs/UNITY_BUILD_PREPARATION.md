@@ -8,7 +8,17 @@ Use Python 3.12 or newer. Run the commands from the repository root with Unity c
 
 ### Use an existing Mixed Reality project
 
-Create it in Unity Hub with Unity 6.3 LTS and the **Mixed Reality** template. Close the project and point the tool at its root directory.
+Create it in Unity Hub with Unity 6.3 LTS and the **Mixed Reality** template. Close Unity and work on a disposable copy of the project. Before staging anything, check its root from the repository directory (Windows PowerShell):
+
+```powershell
+py -3.12 tools/prepare_unity_project.py "$HOME\VITQRA-Unity" --check-only
+```
+
+This checks the Unity 6 layout, dependency entry format and destination conflicts without writing. It is not for `--template-archive`. If the destination or its metadata already exists, preserve it and use a clean copy instead. The [Windows layout checks](https://github.com/blas-llavero/vitqra/actions/runs/49711868052) and [manifest checks](https://github.com/blas-llavero/vitqra/actions/runs/49786548393) used disposable fixtures, not Unity.
+
+Only after a successful check, stage the overlay on that same copy by omitting `--check-only`. Then [verify the first import](#verify-the-first-unity-import) with activated Unity `6000.3.29f1`. The 35 Editor suites are a separate [verification step](#existing-test-project) and do not require a headset. Neither gate is certified by this preflight.
+
+Example staging command for a POSIX shell:
 
 ```sh
 python3 tools/prepare_unity_project.py "/absolute/path/VITQRA-Unity"
