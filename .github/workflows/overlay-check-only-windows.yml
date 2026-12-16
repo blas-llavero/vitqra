@@ -1,0 +1,43 @@
+name: Offline Unity staging preflight on Windows
+on:
+  push:
+    branches: [dot/vitqra-overlay-check-only]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - shell: pwsh
+        run: |
+          @'
+          from tempfile import TemporaryDirectory
+          from pathlib import Path
+          import subprocess, sys
+          tool = Path("tools/prepare_unity_project.py").resolve()
+          def tree(p):
+              return {str(x.relative_to(p)): None if x.is_dir() else x.read_bytes() for x in p.rglob("*")}
+          with TemporaryDirectory() as d:
+              p = Path(d) / "Empty Mixed Reality Project"
+              for name in ("Assets", "Packages", "ProjectSettings"):
+                  (p / name).mkdir(parents=True)
+              (p / "Assets" / "notes.txt").write_text("unchanged")
+              (p / "Packages" / "manifest.json").write_text('{"dependencies":{}}')
+              (p / "ProjectSettings" / "ProjectVersion.txt").write_text("m_EditorVersion: 6000.3.29f1\n")
+              def run(code, marker):
+                  before = tree(p)
+                  r = subprocess.run([sys.executable, "-B", str(tool), str(p), "--check-only"], text=True, capture_output=True)
+                  assert r.returncode == code, (r.returncode, r.stdout, r.stderr)
+                  assert marker in r.stdout + r.stderr
+                  assert before == tree(p), "project files changed"
+                  print("PASS:", marker)
+              run(0, "No files written")
+              (p / "Assets" / "VITQRA.meta").write_text("original metadata")
+              run(1, "Existing VITQRA assets or metadata")
+              (p / "Assets" / "VITQRA.meta").unlink()
+              (p / "Assets" / "VITQRA").mkdir()
+              (p / "Assets" / "VITQRA" / "local.cs").write_text("local edit")
+              run(1, "Existing VITQRA assets or metadata")
+          '@ | python -
