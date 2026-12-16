@@ -36,6 +36,10 @@ def add_overlay(project, *, check_only=False):
     if not isinstance(manifest, dict) or not isinstance(manifest.get("dependencies"), dict):
         raise ValueError("Expected a Unity package manifest with dependencies")
 
+    for name, reference in manifest["dependencies"].items():
+        if not name.strip() or not isinstance(reference, str) or not reference.strip():
+            raise ValueError("Expected non-empty package names and string references in manifest dependencies")
+
     destination = assets / "VITQRA"
     if occupied(destination) or occupied(assets / "VITQRA.meta"):
         raise FileExistsError(f"Existing VITQRA assets or metadata in {assets}")
