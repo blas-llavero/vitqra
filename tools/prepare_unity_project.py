@@ -25,7 +25,7 @@ def move_new(staged, destination):
     staged.rename(destination)
 
 
-def add_overlay(project):
+def add_overlay(project, *, check_only=False):
     assets = project / "Assets"
     if not assets.is_dir() or assets.is_symlink():
         raise ValueError(f"Expected an Assets directory in {project}")
@@ -39,6 +39,10 @@ def add_overlay(project):
     destination = assets / "VITQRA"
     if occupied(destination) or occupied(assets / "VITQRA.meta"):
         raise FileExistsError(f"Existing VITQRA assets or metadata in {assets}")
+    if check_only:
+        if not OVERLAY.is_dir():
+            raise ValueError(f"Missing VITQRA source directory: {OVERLAY}")
+        return
     with tempfile.TemporaryDirectory(prefix=".vitqra-overlay-", dir=project) as temp:
         staged = Path(temp) / "VITQRA"
         shutil.copytree(OVERLAY, staged)
@@ -87,16 +91,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path, help="Unity project directory")
     parser.add_argument("--template-archive", type=Path, help="Official Mixed Reality 3.0.0 .tgz for a new project")
+    parser.add_argument("--check-only", action="store_true", help="Check existing project layout and destination conflicts without writing")
     args = parser.parse_args()
+    if args.check_only and args.template_archive is not None:
+        parser.error("--check-only applies only to existing projects")
     project = args.project.absolute()
 
     try:
         if args.template_archive is None:
-            add_overlay(project)
+            add_overlay(project, check_only=args.check_only)
         else:
             create_project(project, args.template_archive)
     except (OSError, ValueError, tarfile.TarError) as error:
         parser.exit(1, f"Unity project preparation failed: {error}\n")
+
+    if args.check_only:
+        print(f"Layout checked; destination available: {project / 'Assets' / 'VITQRA'}")
+        print("No files written. Unity import, package compatibility and write access not checked.")
+        return
 
     print(f"VITQRA sources staged in {project}")
     print("Open the project in Unity to resolve packages and compile the scripts.")
