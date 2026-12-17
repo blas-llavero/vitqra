@@ -1,0 +1,50 @@
+name: Offline manifest ambiguity regression
+on:
+  push:
+    branches: [dot/vitqra-ambiguous-manifest]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from tools import prepare_unity_project as mod
+          cases = [
+              ('{"dependencies":{"demo":"1","demo":"2"}}', False),
+              ('{"dependencies":{},"dependencies":{"demo":"2"}}', False),
+              (r'{"dependencies":{"demo":"1","d\u0065mo":"1"}}', False),
+              ('{"dependencies":{"demo":"1"},"other":{"demo":"2"}}', True),
+          ]
+          for data, valid in cases:
+              for check in (True, False):
+                  with TemporaryDirectory() as tmp:
+                      p = Path(tmp)
+                      mod.OVERLAY = p / "dummy"
+                      for d in ("Assets", "ProjectSettings", "Packages", "dummy"):
+                          (p/d).mkdir()
+                      (mod.OVERLAY/"sample.txt").write_text("fictional")
+                      (p/"ProjectSettings/ProjectVersion.txt").write_text("m_EditorVersion: 6000.3.29f1")
+                      (p/"Packages/manifest.json").write_text(data, encoding="utf-8-sig")
+                      def snapshot():
+                          return {f: f.read_bytes() if f.is_file() else None for f in p.rglob("*")}
+                      before = snapshot()
+                      try:
+                          mod.add_overlay(p, check_only=check)
+                      except ValueError as exc:
+                          assert not valid and "Duplicate Unity manifest key" in str(exc), exc
+                      else:
+                          assert valid
+                      if check or not valid:
+                          assert snapshot() == before
+                      else:
+                          assert (p/"Assets/VITQRA/sample.txt").read_text() == "fictional"
+          print("PASS: 8 offline preflight and staging combinations")
+          PY
