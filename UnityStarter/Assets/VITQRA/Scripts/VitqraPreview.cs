@@ -51,9 +51,9 @@ namespace Vitqra
             string status = note == savedNote ? "" : l[22] + " · ";
             GUILayout.Label(status + note.Length + " / " + NoteLimit);
             var key = Event.current;
-            if (confirmDelete && key.type == EventType.KeyDown && key.keyCode == KeyCode.Escape)
+            if ((confirmDelete || confirmReload) && key.type == EventType.KeyDown && key.keyCode == KeyCode.Escape)
             {
-                confirmDelete = false;
+                confirmReload = confirmDelete = false;
                 key.Use();
             }
             bool saveShortcut = GUI.GetNameOfFocusedControl() == NoteKey && key.type == EventType.KeyDown &&
