@@ -1,0 +1,47 @@
+name: Offline Unity staging directory checks
+on:
+  push:
+    branches: [dot/vitqra-linked-assets-preflight]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - shell: python
+        run: |
+          import sys, tempfile, subprocess
+          from pathlib import Path
+          assert sys.version_info >= (3,12)
+          script=Path("tools/prepare_unity_project.py").resolve()
+          with tempfile.TemporaryDirectory() as td:
+              base=Path(td)
+              def junction(name,target):
+                  subprocess.run(["cmd","/c","mklink","/J",str(name),str(target)],check=True)
+                  assert name.is_junction()
+              def invoke(p, ok):
+                  for flags in [["--check-only"], []]:
+                      result=subprocess.run([sys.executable,str(script),str(p),*flags],capture_output=True,text=True)
+                      assert (result.returncode==0)==ok,(p,flags,result.stderr)
+                      if not ok: assert "actual Unity project folder" in result.stderr or "Expected an Assets directory" in result.stderr
+                      assert (p/"Assets"/"VITQRA").exists()==(ok and not flags)
+              p=base/"Demo project"
+              for name in ("Packages","ProjectSettings","Assets"): (p/name).mkdir(parents=True)
+              (p/"Packages"/"manifest.json").write_text('{"dependencies":{}}')
+              (p/"ProjectSettings"/"ProjectVersion.txt").write_text("m_EditorVersion: 6000.3.29f1")
+              link=base/"Project shortcut"
+              junction(link,p)
+              invoke(link,False)
+              external=base/"Shared Assets"
+              (p/"Assets").rename(external)
+              junction(p/"Assets",external)
+              invoke(p,False)
+              assert not list(external.iterdir())
+              (p/"Assets").rmdir()
+              external.rename(p/"Assets")
+              invoke(p,True)
+              print("Six direct and linked staging cases passed")
