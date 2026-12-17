@@ -37,7 +37,9 @@ def unique_manifest_object(pairs):
 
 def add_overlay(project, *, check_only=False):
     assets = project / "Assets"
-    if not assets.is_dir() or assets.is_symlink():
+    if project.is_symlink() or project.is_junction():
+        raise ValueError(f"Choose the actual Unity project folder, not a link: {project}")
+    if not assets.is_dir() or assets.is_symlink() or assets.is_junction():
         raise ValueError(f"Expected an Assets directory in {project}")
     version = (project / "ProjectSettings" / "ProjectVersion.txt").read_text(encoding="utf-8-sig")
     if not any(line.startswith("m_EditorVersion: 6000.") for line in version.splitlines()):
