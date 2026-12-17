@@ -25,6 +25,16 @@ def move_new(staged, destination):
     staged.rename(destination)
 
 
+def unique_manifest_object(pairs):
+    # JSON's default last-value-wins behaviour hides conflicting package entries.
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate Unity manifest key: {key!r}")
+        result[key] = value
+    return result
+
+
 def add_overlay(project, *, check_only=False):
     assets = project / "Assets"
     if not assets.is_dir() or assets.is_symlink():
@@ -32,7 +42,10 @@ def add_overlay(project, *, check_only=False):
     version = (project / "ProjectSettings" / "ProjectVersion.txt").read_text(encoding="utf-8-sig")
     if not any(line.startswith("m_EditorVersion: 6000.") for line in version.splitlines()):
         raise ValueError("Expected a Unity 6 project")
-    manifest = json.loads((project / "Packages" / "manifest.json").read_text(encoding="utf-8-sig"))
+    manifest = json.loads(
+        (project / "Packages" / "manifest.json").read_text(encoding="utf-8-sig"),
+        object_pairs_hook=unique_manifest_object,
+    )
     if not isinstance(manifest, dict) or not isinstance(manifest.get("dependencies"), dict):
         raise ValueError("Expected a Unity package manifest with dependencies")
 
